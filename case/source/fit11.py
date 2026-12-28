@@ -1,4 +1,4 @@
-# v0.2 gerçekçi sığma kontrolü: kartlar, bileşen gövdeleri, pinler, lehim uçları, kablo demetleri, kapaklar.
+# LR-01 sığma kontrolü: kartlar, gövdeler, pinler, lehim uçları, kablo demetleri, vidalar, kapaklar.
 import sys,json
 from manifold3d import Manifold
 SRC=sys.argv[1] if len(sys.argv)>1 else '/tmp/cad/gen01.py'; VER=sys.argv[2] if len(sys.argv)>2 else 'v01'
@@ -56,8 +56,8 @@ add('Kablolar: TP4056 → anahtar (sağ kanal)','wire',(64.8,SWY+7,67.6,M['tp'][
 add('Kablolar: anahtar → MT3608 (pilin üstünden)','wire',(M['mt'][0]+8,SWY-2,64.5,SWY+2,14.05,15.9),ok={'sw','mt'})
 x0,y0,w,h,z=M['joy'];pz=z+1.6;cx,cy=x0+16.5,y0+h/2
 add('KY-023 kartı','joy',(x0,y0,x0+w,y0+h,z,pz))
-add('KY-023 alt lehimleri','joy',(cx-12.5,cy-11,cx+12.5,cy+11,z-1.6,z))
-for (hx,hy) in G['JOY_HOLES']: add('Joystick vidası M3 (başı altta)','joy',None,m=Cy(hx,hy,5.6,z-2,z),kind='cyl')
+add('KY-023 alt lehimleri','joy',(cx-10,cy-12.5,cx+10,cy+12.5,z-1.6,z))
+for (hx,hy) in G['JOYP']: add('Joystick vidası M3 (başı üstte)','joy',None,m=Cy(hx,hy,5.6,pz,pz+2),kind='cyl')
 add('KY-023 mekanizma (19,7 mm)','joy',(cx-9.9,cy-9.9,cx+9.9,cy+9.9,pz,pz+12))
 add('KY-023 potlar (yanlarda)','joy',(cx-9.9,cy-12.5,cx+9.9,cy+12.5,pz,pz+10))
 add('KY-023 kubbe gövdesi','joy',(cx-9.9,cy-9.9,cx+9.9,cy+9.9,pz+12,pz+16.5))
@@ -74,6 +74,7 @@ for (x,y) in G['KPOST']+G['PPOST']+G['FPOST']: add('Kart vidası başı','scr',N
 for (x,y) in G['STAND']:
     add('Direk 25 mm','std',None,m=Cy(x,y,7.0,2.5,27.5),kind='cyl')
     add('Direk vidası alt','std',None,m=Cy(x,y,3.0,-3,2.5)+Cy(x,y,5.7,-6,-3),kind='cyl')
+    add('Direk pulu','std',None,m=Cy(x,y,7.4,27.5,30),kind='cyl')
     add('Direk vidası üst','std',None,m=Cy(x,y,3.0,27.5,33)+Cy(x,y,5.7,33,36),kind='cyl')
 add('Pil kapağı','lid',None,m=G['pil_kapak'],kind='cyl')
 for (n,x,y) in P['knobs']:
@@ -105,6 +106,10 @@ add('OLED camı','oled',(mx0+.4,my0+5.5,mx0+35.65-.4,my0+25.5,ZU-1.7,ZU))
 add('OLED camı alt dili','oled',(mx0+5,my0+25.5,mx0+35.65-5,my0+30,ZU-1.7,ZU))
 add('OLED pinleri + kablolar','oled',(ox-6,my0+.5,ox+6,my0+3.5,ZU-3.2-8,ZU-3.2))
 add('Kablolar: OLED → ESP32','wire',(ox-6,my0+.5,ox+6,my0+4,11.2,ZU-3.2-8),ok={'oled','esp'})
+for (x,y) in G['KPOST']+G['PPOST']+G['FPOST']: add('Plaka üstü vida başı','top',None,m=Cy(x,y,5.6,T,T+2),kind='cyl')
+for (x,y) in G['OLED_HOLES']:
+    add('Ekran vidası başı','top',None,m=Cy(x,y,5.6,T,T+2),kind='cyl')
+    add('Ekran vidası ucu + somun','top',None,m=Cy(x,y,6.3,ZU-3.3-2.4,ZU-3.3)+Cy(x,y,3.0,T-10,T),kind='cyl')
 # ---------- KONTROLLER ----------
 issues=[];clear=[]
 for c in C:
@@ -112,7 +117,7 @@ for c in C:
         for (hx,hy) in G['OLED_HOLES']: c['m']=c['m']-Cy(hx,hy,3.7,0,40)
 for c in C:
     if c['kind']=='flag': issues.append((c['n'],'','')); continue
-    for sname,S in (('üst plaka',G['ust_plaka']),('üst iskelet',G['ust_isk']),('tuş adası',G['tus_ada']),('strum adası',G['strum_ada']),('alt plaka',G['alt_plaka']),('alt iskelet',G['alt_isk'])):
+    for sname,S in (('üst plaka',G['ust_plaka']),('kart aralayıcıları',G['ARA']),('tuş adası',G['tus_ada']),('strum adası',G['strum_ada']),('alt plaka',G['alt_plaka']),('alt iskelet',G['alt_isk'])):
         v=(c['m']^S).volume()
         if v>0.3: issues.append((c['n'],f'{v:.1f} mm³',sname))
 for i in range(len(C)):
@@ -123,16 +128,17 @@ for i in range(len(C)):
         if b['g'] in a['ok'] or a['g'] in b['ok']: continue
         v=(a['m']^b['m']).volume()
         if v>0.3: issues.append((a['n'],f'{v:.1f} mm³',b['n']))
-print('iskelet/plaka kesişimi',round((G['ust_plaka']^G['ust_isk']).volume(),2),round((G['alt_plaka']^G['alt_isk']).volume(),2),round((G['ust_isk']^G['alt_isk']).volume(),2))
+print('iskelet/plaka kesişimi',round((G['ust_plaka']^G['tus_ada']).volume(),2),round((G['alt_plaka']^G['alt_isk']).volume(),2),round((G['ARA']^G['tus_ada']).volume(),2))
 print('parça sayısı',len(C),'sorun',len(issues))
 for i in issues: print('  ',' | '.join(i))
+# üstte görünen vida başları
 out=[dict(n=c['n'],g=c['g'],b=c['b']) for c in C if c['kind']=='box']
 cyl=[]
-json.dump(dict(boxes=out),open(f'/tmp/cad/out10/fit_{VER}.json','w'),ensure_ascii=False)
+json.dump(dict(boxes=out),open(f'/tmp/cad/out11/fit_{VER}.json','w'),ensure_ascii=False)
 if '-v' in sys.argv:
     for c in C:
         if c['kind']=='flag':continue
-        for sname,S in (('üst',G['ust_plaka']+G['ust_isk']+G['tus_ada']+G['strum_ada']),('alt',G['alt_plaka']+G['alt_isk'])):
+        for sname,S in (('üst',G['ust_plaka']+G['ARA']+G['tus_ada']+G['strum_ada']),('alt',G['alt_plaka']+G['alt_isk'])):
             m=c['m']^S
             if m.volume()>0.3:
                 b=m.bounding_box(); print(c['n'],sname,'x %.1f-%.1f y %.1f-%.1f z %.1f-%.1f'%(b[0],b[3],L-b[4],L-b[1],b[2],b[5]))
