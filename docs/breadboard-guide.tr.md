@@ -41,7 +41,7 @@ Kablo renk önerisi: siyah = GND, kırmızı = 3V3, turuncu = 5V, diğer renkler
 2. `Arduino IDE > Settings` → **Additional boards manager URLs** kutusuna yapıştır:
    `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
 3. Soldaki **Boards Manager** (ikinci simge) → `esp32` ara → **"esp32 by Espressif Systems"** → Install. (Kod **4.0.0** sürümüyle derlenip test edildi.)
-4. `File > Open` → `firmware/chord/chord.ino`
+4. `File > Open` → `firmware/chord/chord.ino`, sonra dosyanın başındaki `LR01_SOLDERED` değerini `0` yap (breadboard pinleri)
 5. **Tools** menüsü ayarları (N16R8 için önemli):
 
 | Ayar | Değer |

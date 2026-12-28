@@ -16,9 +16,20 @@
 #include "chords.h"
 #include "oled.h"
 
+// ---------------- HANGI CIHAZ? ----------------
+// 1 = lehimli LR-01 (tus 1 = GPIO46, GPIO12 = pil olcumu)
+// 0 = breadboard (tus 1 = GPIO12, pil gostergesi yok)
+#define LR01_SOLDERED 1
+
 // ---------------- PIN HARITASI ----------------
 const int PIN_BCK = 41, PIN_LCK = 42, PIN_DIN = 47;     // PCM5102A
-const int KEY_PINS[7] = {12, 13, 14, 15, 16, 17, 18};   // akor tuslari (diger bacak GND)
+#if LR01_SOLDERED
+const int KEY_PINS[7] = {46, 13, 14, 15, 16, 17, 18};   // akor tuslari (diger bacak GND)
+const int PIN_BAT = 12;                                 // MT3608 VIN+ -> 10k -> GPIO12 -> 10k -> GND
+#else
+const int KEY_PINS[7] = {12, 13, 14, 15, 16, 17, 18};
+const int PIN_BAT = -1;                                 // olcum yok
+#endif
 const int POT_PINS[4] = {3, 7, 8, 9};                   // TONE LIFE ROOM VOL
 const int JOY_X = 10, JOY_Y = 6;
 const int SDA_PIN = 39, SCL_PIN = 40;                   // OLED + MPU6050
@@ -34,6 +45,7 @@ bool JOY_INVERT_X = false, JOY_INVERT_Y = false, JOY_SWAP_XY = false;
 bool TILT_INVERT_X = false, TILT_INVERT_Y = false, TILT_SWAP_XY = false;
 const int ENC_STEPS = 4;             // bir tik icin adim (tik basina 2 ton atliyorsa 2'yi dene, hic atlamiyorsa 2)
 const float JOY_DEAD = 0.35f;
+const float BAT_SCALE = 2.0f;        // 10k/10k bolucu; multimetre farkli derse: 2.0 * gercek / ekrandaki
 const float TILT_DEAD = 0.06f, TILT_RANGE = 0.40f;  // g cinsinden
 
 const int SR = 44100, FRAMES = 64;
@@ -343,6 +355,33 @@ void updateTilt() {
   else { engine.K.tx = 0; engine.K.ty = 0; }
 }
 
+// ---------------- PIL ----------------
+// Yuzde yaklasiktir: LiPo egrisinden okunur, yuk altinda biraz dusuk cikar.
+float batMv = 0;          // yumusatilmis pil gerilimi (mV), 0 = okunmadi
+int batPct = -1;          // ekrandaki yuzde, -1 = gosterme
+bool batWarned = false;
+int batteryPercent(float mv) {
+  static const struct { int mv, pct; } T[] = {{3300, 0}, {3500, 5}, {3600, 10}, {3680, 20}, {3740, 30}, {3780, 40},
+                                              {3820, 50}, {3870, 60}, {3930, 70}, {4000, 80}, {4080, 90}, {4170, 100}};
+  const int n = sizeof(T) / sizeof(T[0]);
+  if (mv <= T[0].mv) return 0;
+  for (int i = 1; i < n; i++)
+    if (mv < T[i].mv) return T[i - 1].pct + (int)((mv - T[i - 1].mv) * (T[i].pct - T[i - 1].pct) / (T[i].mv - T[i - 1].mv));
+  return 100;
+}
+void updateBattery() {
+  if (PIN_BAT < 0) return;
+  uint32_t sum = 0;
+  for (int i = 0; i < 8; i++) sum += analogReadMilliVolts(PIN_BAT);
+  float mv = sum / 8.f * BAT_SCALE;
+  if (mv < 2500) { batMv = 0; batPct = -1; return; }     // anahtar kapali, USB'den calisiyor
+  batMv = batMv < 1 ? mv : batMv + (mv - batMv) * .1f;
+  int p = batteryPercent(batMv);
+  if (batPct < 0 || abs(p - batPct) >= 2) batPct = p;    // yuzde ileri geri oynamasin
+  if (batPct <= 10 && !batWarned) { batWarned = true; popup("LOW BATTERY", -1); }
+  if (batPct >= 20) batWarned = false;
+}
+
 // ---------------- EKRAN ----------------
 const char *ROM[7] = {"I", "ii", "iii", "IV", "V", "vi", "vii"};
 const int8_t NEXT[7][3] = {{3, 4, 5}, {4, 6, 3}, {5, 3, -1}, {4, 0, 1}, {0, 5, -1}, {3, 1, 4}, {0, 2, -1}};
@@ -355,6 +394,7 @@ void drawScreen() {
   snprintf(buf, sizeof(buf), "KEY %s", chords::NN[keyRoot]); text(0, 0, buf);
   const char *st = seqState == 1 ? "REC" : seqState == 2 ? "PLAY" : "";
   int x = 128;
+  if (batPct >= 0) { char b[16]; snprintf(b, sizeof(b), "%d%%", batPct); x -= textW(b); text(x, 0, b); x -= 6; }
   if (holdOn) { x -= textW("HOLD") + 1; text(x, 0, "HOLD"); x -= 6; }
   if (*st) { x -= textW(st); text(x, 0, st); }
   // orta: akor adi
@@ -397,6 +437,8 @@ void setup() {
   definePresets();
   for (int k = 0; k < 7; k++) { pinMode(KEY_PINS[k], INPUT_PULLUP); keyState[k] = false; keyT[k] = 0; }
   analogReadResolution(12);
+  if (PIN_BAT >= 0) pinMode(PIN_BAT, INPUT);   // pull-up YOK: olcumu bozar
+  updateBattery();
 
   Wire.begin(SDA_PIN, SCL_PIN, 400000);
   oledOk = oled::begin(OLED_SH1106);
@@ -424,20 +466,21 @@ void setup() {
 void loop() {
   uint32_t now = millis();
   updateKeys();
-  static uint32_t tAn = 0, tTilt = 0, tDraw = 0, tLog = 0;
+  static uint32_t tAn = 0, tTilt = 0, tDraw = 0, tLog = 0, tBat = 0;
   if (now - tAn >= 10) { tAn = now; updatePots(); updateJoy(); updateLadder(); updateTouch(); }
   updateEncoder();
   seqTick();
   resolve();
   if (now - tTilt >= 20) { tTilt = now; updateTilt(); }
+  if (now - tBat >= 1000) { tBat = now; updateBattery(); }
   if (oledOk) {
     if (now - tDraw >= 40) { tDraw = now; drawScreen(); }
     oled::service();
   }
   if (now - tLog >= 3000) {
     tLog = now;
-    Serial.printf("CPU %%%d | key %s | preset %s | hold %d seq %d (%d)\n", (int)(cpuLoad * 100), chords::NN[keyRoot],
-                  PRESETS[presetIdx].name, holdOn, seqState, seqN);
+    Serial.printf("CPU %%%d | key %s | preset %s | hold %d seq %d (%d) | pil %d mV\n", (int)(cpuLoad * 100), chords::NN[keyRoot],
+                  PRESETS[presetIdx].name, holdOn, seqState, seqN, (int)batMv);
   }
   delay(1);
 }

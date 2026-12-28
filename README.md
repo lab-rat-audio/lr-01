@@ -13,7 +13,7 @@ Load a different firmware and it becomes a different instrument.
 | Part | State |
 |---|---|
 | Electronics | Works on a breadboard. Power chain (battery, charger, 5 V boost) soldered and tested. |
-| CHORD firmware | Worked on the breadboard. It still uses the breadboard pin map, see below. |
+| CHORD firmware | Worked on the breadboard. The version for the soldered device (new pin map, battery gauge) compiles but has **not run on hardware yet**. |
 | Case v1.2 | Designed and checked for collisions in CAD. **Not printed yet.** |
 | Laser-cut acrylic | Drawings exist, but don't cut them until the printed version has been built. |
 
@@ -48,8 +48,8 @@ MT3608 boost converter, SS12-type slide switch, 104050 LiPo 2500 mAh with protec
 
 Leave GPIO 19 and 20 alone, they belong to USB.
 
-**Known mismatch:** `firmware/chord` still has key 1 on GPIO 12 and no battery gauge. That is right for the
-breadboard and wrong for the final hardware.
+`firmware/chord` uses this map by default. On a breadboard, set `LR01_SOLDERED` to `0` at the top of `chord.ino`:
+key 1 moves to GPIO 12 and the battery gauge is switched off.
 
 ## Folders
 
