@@ -1,12 +1,12 @@
 # LR-01
 
 An open-source handheld synth by [Lab Rat Audio](https://github.com/lab-rat-audio), built around an ESP32-S3.
-**LR-01** is the hardware. **CHORD** is the first firmware for it: a warm, dusty chord instrument.
-Load a different firmware and it becomes a different instrument.
+**LR-01** is the hardware. **CHORD** is the first firmware for it: a chord instrument with a warm, dusty sound.
+Other firmware will be published here too, and anyone who builds an LR-01 can write their own. The pin map is below.
 
 ![LR-01, render of the acrylic version](docs/images/acrylic.jpg)
 
-*This is a render. The device is still being built.*
+*This is a render. The device is still being built. The keycaps, knobs and key surround shown here are a newer design; their files will be added after a test print.*
 
 ## Status
 
@@ -14,7 +14,7 @@ Load a different firmware and it becomes a different instrument.
 |---|---|
 | Electronics | Works on a breadboard. Power chain (battery, charger, 5 V boost) soldered and tested. |
 | CHORD firmware | Worked on the breadboard. The version for the soldered device (new pin map, battery gauge) compiles but has **not run on hardware yet**. |
-| Case v1.2 | Designed and checked for collisions in CAD. **Not printed yet.** |
+| Case v1.2 | Designed and checked for collisions in CAD. The frame and battery cover are being printed now, **fit not confirmed yet**. |
 | Laser-cut acrylic | Drawings exist, but don't cut them until the printed version has been built. |
 
 ## What's on it

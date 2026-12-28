@@ -1,7 +1,7 @@
-# LR-01 case, open sandwich v1.2
+# LR-01 case v1.2
 
-Two flat plates with the circuit visible between them. The boards stand on the lower frame, so key presses go into the base and the top plate needs only 8 screws: 6 for the standoffs, 2 for the screen. Finished size 84 x 170 mm, about 36 mm thick without knobs and screw heads.
-Not printed yet: print the first group and check the fit before printing the rest.
+Two flat plates with a printed frame between them. The boards stand on the lower frame, so key presses go into the base and the top plate needs only 8 screws: 6 for the standoffs, 2 for the screen. Finished size 84 x 170 mm, about 36 mm thick without knobs and screw heads.
+The first group is being printed now and its fit is not confirmed yet. Wait with the second group: the key and knob spacing, the caps and the key surround are going to change.
 
 ![Layers](../docs/images/layers.jpg)
 
