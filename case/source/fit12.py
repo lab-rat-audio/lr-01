@@ -70,7 +70,7 @@ for nm,k in (('Tuş kartı','board_k'),('Pot kartı','board_p')):
     a,b,c,d=P[k]
     add(nm,'board',(a,b,a+c,b+d,ZBOARD-1.6,ZBOARD))
     add(nm+' alt lehim + kablo','board',(a+1,b+1,a+c-1,b+d-1,ZBOARD-1.6-3.5,ZBOARD-1.6),ok={'wire'})
-for (x,y) in G['KPOST']+G['PPOST']+G['FPOST']: add('Kart vidası başı','scr',None,m=Cy(x,y,5.6,ZBOARD-4,ZBOARD-1.6),kind='cyl',ok={'board','bb'})
+for (x,y) in G['KPOST']+G['PPOST']+G['FPOST']: add('Kart vidası başı','scr',None,m=Cy(x,y,5.6,ZBOARD,ZBOARD+2),kind='cyl',ok={'board','bb'})
 for (x,y) in G['STAND']:
     add('Direk 25 mm','std',None,m=Cy(x,y,7.0,2.5,27.5),kind='cyl')
     add('Direk vidası alt','std',None,m=Cy(x,y,3.0,-3,2.5)+Cy(x,y,5.7,-6,-3),kind='cyl')
@@ -106,18 +106,23 @@ add('OLED camı','oled',(mx0+.4,my0+5.5,mx0+35.65-.4,my0+25.5,ZU-1.7,ZU))
 add('OLED camı alt dili','oled',(mx0+5,my0+25.5,mx0+35.65-5,my0+30,ZU-1.7,ZU))
 add('OLED pinleri + kablolar','oled',(ox-6,my0+.5,ox+6,my0+3.5,ZU-3.2-8,ZU-3.2))
 add('Kablolar: OLED → ESP32','wire',(ox-6,my0+.5,ox+6,my0+4,11.2,ZU-3.2-8),ok={'oled','esp'})
-for (x,y) in G['KPOST']+G['PPOST']+G['FPOST']: add('Plaka üstü vida başı','top',None,m=Cy(x,y,5.6,T,T+2),kind='cyl')
-for (x,y) in G['OLED_HOLES']:
+for (x,y) in G['OLEDV']:
     add('Ekran vidası başı','top',None,m=Cy(x,y,5.6,T,T+2),kind='cyl')
     add('Ekran vidası ucu + somun','top',None,m=Cy(x,y,6.3,ZU-3.3-2.4,ZU-3.3)+Cy(x,y,3.0,T-10,T),kind='cyl')
 # ---------- KONTROLLER ----------
 issues=[];clear=[]
+KEEP=G['cyl'](0,0,.1,0,.1)
+for (x,y) in G['KPOST']+G['PPOST']+G['FPOST']: KEEP+=Cy(x,y,6.6,10,ZBOARD-1.6)
+for (x,y,d) in G['REST']: KEEP+=Cy(x,y,d+.4,10,ZBOARD-1.6)
+KEEP+=B(20,77.5,23,86.5,10,ZBOARD-1.6)
+for c in C:      # lehim/kablo bölgesinde ayakların yeri boş bırakılır
+    if 'alt lehim' in c['n'] and ('kart' in c['n']) and c['g'] in ('board','bb'): c['m']=c['m']-KEEP
 for c in C:
     if c['n']=='OLED kartı':
         for (hx,hy) in G['OLED_HOLES']: c['m']=c['m']-Cy(hx,hy,3.7,0,40)
 for c in C:
     if c['kind']=='flag': issues.append((c['n'],'','')); continue
-    for sname,S in (('üst plaka',G['ust_plaka']),('kart aralayıcıları',G['ARA']),('tuş adası',G['tus_ada']),('strum adası',G['strum_ada']),('alt plaka',G['alt_plaka']),('alt iskelet',G['alt_isk'])):
+    for sname,S in (('üst plaka',G['ust_plaka']),('tuş adası',G['tus_ada']),('strum adası',G['strum_ada']),('alt plaka',G['alt_plaka']),('alt iskelet',G['alt_isk'])):
         v=(c['m']^S).volume()
         if v>0.3: issues.append((c['n'],f'{v:.1f} mm³',sname))
 for i in range(len(C)):
@@ -128,17 +133,17 @@ for i in range(len(C)):
         if b['g'] in a['ok'] or a['g'] in b['ok']: continue
         v=(a['m']^b['m']).volume()
         if v>0.3: issues.append((a['n'],f'{v:.1f} mm³',b['n']))
-print('iskelet/plaka kesişimi',round((G['ust_plaka']^G['tus_ada']).volume(),2),round((G['alt_plaka']^G['alt_isk']).volume(),2),round((G['ARA']^G['tus_ada']).volume(),2))
+print('iskelet/plaka kesişimi',round((G['ust_plaka']^G['tus_ada']).volume(),2),round((G['alt_plaka']^G['alt_isk']).volume(),2),round((G['pil_kapak']^G['alt_isk']).volume(),2))
 print('parça sayısı',len(C),'sorun',len(issues))
 for i in issues: print('  ',' | '.join(i))
 # üstte görünen vida başları
 out=[dict(n=c['n'],g=c['g'],b=c['b']) for c in C if c['kind']=='box']
 cyl=[]
-json.dump(dict(boxes=out),open(f'/tmp/cad/out11/fit_{VER}.json','w'),ensure_ascii=False)
+json.dump(dict(boxes=out),open(f'/tmp/cad/out12/fit_{VER}.json','w'),ensure_ascii=False)
 if '-v' in sys.argv:
     for c in C:
         if c['kind']=='flag':continue
-        for sname,S in (('üst',G['ust_plaka']+G['ARA']+G['tus_ada']+G['strum_ada']),('alt',G['alt_plaka']+G['alt_isk'])):
+        for sname,S in (('üst',G['ust_plaka']+G['tus_ada']+G['strum_ada']),('alt',G['alt_plaka']+G['alt_isk'])):
             m=c['m']^S
             if m.volume()>0.3:
                 b=m.bounding_box(); print(c['n'],sname,'x %.1f-%.1f y %.1f-%.1f z %.1f-%.1f'%(b[0],b[3],L-b[4],L-b[1],b[2],b[5]))

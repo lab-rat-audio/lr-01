@@ -14,7 +14,7 @@ Load a different firmware and it becomes a different instrument.
 |---|---|
 | Electronics | Works on a breadboard. Power chain (battery, charger, 5 V boost) soldered and tested. |
 | CHORD firmware | Worked on the breadboard. It still uses the breadboard pin map, see below. |
-| Case v1.1 | Designed and checked for collisions in CAD. **Not printed yet.** |
+| Case v1.2 | Designed and checked for collisions in CAD. **Not printed yet.** |
 | Laser-cut acrylic | Drawings exist, but don't cut them until the printed version has been built. |
 
 ## What's on it
