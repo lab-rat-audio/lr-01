@@ -35,7 +35,7 @@ const int JOY_X = 10, JOY_Y = 6;
 const int SDA_PIN = 39, SCL_PIN = 40;                   // OLED + MPU6050
 const int ENC_A = 21, ENC_B = 38;
 const int LADDER = 11;                                  // SEQ HOLD CHAR ENK-BAS
-const int ENC_SW = 44;                                  // KY-040 SW (basinca GND'ye baglar); ENK-BAS tusunun alternatifi
+const int ENC_SW = 0;                                   // encoder KEY (basinca GND). 44 (RX) USB cipiyle cakisir; 0 = BOOT: acilirken basili tutma
 const int TOUCH_PINS[4] = {1, 2, 4, 5};                 // strum seritleri
 
 // ---------------- AYARLAR (gerekirse degistir) ----------------
