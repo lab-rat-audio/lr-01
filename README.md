@@ -43,7 +43,8 @@ MT3608 boost converter, SS12-type slide switch, 104050 LiPo 2500 mAh with protec
 | DAC BCK, LCK, DIN | 41, 42, 47 |
 | OLED + MPU6050 SDA, SCL | 40, 39 (breadboard: 39, 40) |
 | Encoder A, B | 21, 38 |
-| SEQ, HOLD, CHAR, encoder push (resistor ladder) | 11 |
+| SEQ, HOLD, CHAR (resistor ladder) | 11 |
+| Encoder push | 0 |
 | Strum pads 1-4 | 1, 2, 4, 5 |
 
 Leave GPIO 19 and 20 alone, they belong to USB.

@@ -47,6 +47,7 @@ struct Preset {
 // Canli kontroller (0..1). Asama 2'de potlar/joystick/ivmeolcer bunlari degistirir.
 struct Knobs {
   float tone = .5f, space = .5f, life = .4f, vol = .7f, age = .35f;
+  float drops = 1;       // bandin kisa ses dususleri: 0 = kapali
   float tx = 0, ty = 0;  // egim (asama 3)
 };
 
@@ -281,7 +282,7 @@ class Engine {
     }
     float age = K.age;
     if (dgt > 0) { dgt -= bs; if (dgt <= 0) dgT = 1; }
-    else if (rnd() < age * age * .25f * bs) { dgT = .35f + rnd() * .35f; dgt = .06f + rnd() * .18f; }
+    else if (rnd() < K.drops * age * age * .25f * bs) { dgT = .35f + rnd() * .35f; dgt = .06f + rnd() * .18f; }
   }
 };
 
