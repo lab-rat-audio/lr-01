@@ -21,6 +21,15 @@
 // 0 = breadboard (tus 1 = GPIO12, pil gostergesi yok)
 #define LR01_SOLDERED 1
 
+// ---------------- HANGI PARCALAR BAGLI? ----------------
+// Montaj sirasinda henuz lehimlenmemis parcayi 0 yap: bosta kalan pin okunmaz,
+// yerine sabit deger kullanilir. Biten cihazda hepsi 1. (Ekran ve egim kendiliginden algilanir.)
+#define HAVE_POTS 1
+#define HAVE_JOYSTICK 1
+#define HAVE_ENCODER 1
+#define HAVE_STRUM 1
+const float POT_DEFAULT[4] = {.5f, .4f, .4f, .35f};     // potlar yokken: TONE LIFE ROOM VOL
+
 // ---------------- PIN HARITASI ----------------
 const int PIN_BCK = 41, PIN_LCK = 42, PIN_DIN = 47;     // PCM5102A
 #if LR01_SOLDERED
@@ -178,6 +187,11 @@ void updateKeys() {
 // ---------------- POTLAR ----------------
 const char *POT_NAME[4] = {"TONE", "LIFE", "ROOM", "VOL"};
 void updatePots() {
+#if !HAVE_POTS
+  engine.K.tone = POT_DEFAULT[0]; engine.K.life = POT_DEFAULT[1];
+  engine.K.space = POT_DEFAULT[2]; engine.K.vol = POT_DEFAULT[3];
+  return;
+#endif
   auto clip = [](float v) { v = (v - .02f) / .96f; return v < 0 ? 0.f : (v > 1 ? 1.f : v); };
   for (int i = 0; i < 4; i++) {
     float v = analogRead(POT_PINS[i]) / 4095.f;
@@ -201,6 +215,9 @@ void calibrateJoy() {
   joyCx = sx / 32.f; joyCy = sy / 32.f;
 }
 void updateJoy() {
+#if !HAVE_JOYSTICK
+  joyDir = chords::NONE; return;
+#endif
   float x = analogRead(JOY_X) - joyCx, y = analogRead(JOY_Y) - joyCy;
   x /= x > 0 ? (4095 - joyCx) : joyCx; y /= y > 0 ? (4095 - joyCy) : joyCy;
   if (JOY_SWAP_XY) { float t = x; x = y; y = t; }
@@ -272,7 +289,7 @@ void onFnPress(int b) {
 }
 void updateLadder() {
   int c = ladderClass(analogRead(LADDER));
-  if (c == FB_NONE && digitalRead(ENC_SW) == LOW) c = FB_ENC;
+  if (HAVE_ENCODER && c == FB_NONE && digitalRead(ENC_SW) == LOW) c = FB_ENC;
   if (c == fbLast) fbCount++; else { fbLast = c; fbCount = 0; }
   if (fbCount == 2 && c != fbStable) {  // 3 ardisik ayni okuma (~30 ms)
     fbStable = c;
@@ -448,10 +465,10 @@ void setup() {
 
   pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP); pinMode(ENC_SW, INPUT_PULLUP);
   encPrev = (digitalRead(ENC_A) << 1) | digitalRead(ENC_B);
-  attachInterrupt(ENC_A, encISR, CHANGE); attachInterrupt(ENC_B, encISR, CHANGE);
+  if (HAVE_ENCODER) { attachInterrupt(ENC_A, encISR, CHANGE); attachInterrupt(ENC_B, encISR, CHANGE); }
 
-  Serial.printf("Dokunma: %s\n", touchBegin() ? "OK" : "HATA");
-  calibrateJoy();   // acilista joystick'e dokunma
+  if (HAVE_STRUM) Serial.printf("Dokunma: %s\n", touchBegin() ? "OK" : "HATA");
+  if (HAVE_JOYSTICK) calibrateJoy();   // acilista joystick'e dokunma
   updatePots();
 
   i2s.setPins(PIN_BCK, PIN_LCK, PIN_DIN);
@@ -467,7 +484,7 @@ void loop() {
   uint32_t now = millis();
   updateKeys();
   static uint32_t tAn = 0, tTilt = 0, tDraw = 0, tLog = 0, tBat = 0;
-  if (now - tAn >= 10) { tAn = now; updatePots(); updateJoy(); updateLadder(); updateTouch(); }
+  if (now - tAn >= 10) { tAn = now; updatePots(); updateJoy(); updateLadder(); if (HAVE_STRUM) updateTouch(); }
   updateEncoder();
   seqTick();
   resolve();
@@ -479,8 +496,8 @@ void loop() {
   }
   if (now - tLog >= 3000) {
     tLog = now;
-    Serial.printf("CPU %%%d | key %s | preset %s | hold %d seq %d (%d) | pil %d mV\n", (int)(cpuLoad * 100), chords::NN[keyRoot],
-                  PRESETS[presetIdx].name, holdOn, seqState, seqN, (int)batMv);
+    Serial.printf("CPU %%%d | key %s | preset %s | hold %d seq %d (%d) | pil %d mV | egim %+.2f %+.2f\n", (int)(cpuLoad * 100), chords::NN[keyRoot],
+                  PRESETS[presetIdx].name, holdOn, seqState, seqN, (int)batMv, accX, accY);
   }
   delay(1);
 }
