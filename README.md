@@ -41,7 +41,7 @@ MT3608 boost converter, SS12-type slide switch, 104050 LiPo 2500 mAh with protec
 | Pots TONE, LIFE, ROOM, VOL | 3, 7, 8, 9 |
 | Joystick X, Y | 10, 6 |
 | DAC BCK, LCK, DIN | 41, 42, 47 |
-| OLED + MPU6050 SDA, SCL | 39, 40 |
+| OLED + MPU6050 SDA, SCL | 40, 39 (breadboard: 39, 40) |
 | Encoder A, B | 21, 38 |
 | SEQ, HOLD, CHAR, encoder push (resistor ladder) | 11 |
 | Strum pads 1-4 | 1, 2, 4, 5 |

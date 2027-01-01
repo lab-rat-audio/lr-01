@@ -35,13 +35,14 @@ const int PIN_BCK = 41, PIN_LCK = 42, PIN_DIN = 47;     // PCM5102A
 #if LR01_SOLDERED
 const int KEY_PINS[7] = {46, 13, 14, 15, 16, 17, 18};   // akor tuslari (diger bacak GND)
 const int PIN_BAT = 12;                                 // MT3608 VIN+ -> 10k -> GPIO12 -> 10k -> GND
+const int SDA_PIN = 40, SCL_PIN = 39;                   // OLED + MPU6050 (lehimli cihazda siyah tel = SDA, mavi tel = SCL)
 #else
 const int KEY_PINS[7] = {12, 13, 14, 15, 16, 17, 18};
 const int PIN_BAT = -1;                                 // olcum yok
+const int SDA_PIN = 39, SCL_PIN = 40;                   // OLED + MPU6050
 #endif
 const int POT_PINS[4] = {3, 7, 8, 9};                   // TONE LIFE ROOM VOL
 const int JOY_X = 10, JOY_Y = 6;
-const int SDA_PIN = 39, SCL_PIN = 40;                   // OLED + MPU6050
 const int ENC_A = 21, ENC_B = 38;
 const int LADDER = 11;                                  // SEQ HOLD CHAR ENK-BAS
 const int ENC_SW = 0;                                   // encoder KEY (basinca GND). 44 (RX) USB cipiyle cakisir; 0 = BOOT: acilirken basili tutma
