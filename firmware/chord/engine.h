@@ -47,7 +47,7 @@ struct Preset {
 // Canli kontroller (0..1). Asama 2'de potlar/joystick/ivmeolcer bunlari degistirir.
 struct Knobs {
   float tone = .5f, space = .5f, life = .4f, vol = .7f, age = .35f;
-  float drops = 1;       // bandin kisa ses dususleri: 0 = kapali
+  float drops = 0;       // bandin kisa ses dususleri: 0 = kapali (arizaya benziyordu), 1 = eski hali
   float tx = 0, ty = 0;  // egim (asama 3)
 };
 
