@@ -112,7 +112,8 @@ int seqState = 0;                // 0 kapali, 1 kayit, 2 calma
 float strumLevel = .6f;
 int encMode = 0;                 // 0 = KEY, 1 = STRUM
 int8_t heldStack[7]; int heldN = 0;
-bool keyState[7]; uint32_t keyT[7];
+bool keyState[7]; uint32_t keyLowT[7];   // keyLowT: temasin en son goruldugu an
+const uint32_t KEY_RELEASE_MS = 60;      // temas bundan kisa koparsa tus hala basili sayilir (basma gecikmez)
 int joyDir = chords::NONE;
 int lastDeg = -1, lastDir = chords::NONE;  // HOLD icin
 int curDeg = -1, curDir = chords::NONE;    // su an calan
@@ -170,9 +171,11 @@ void resolve() {
 void updateKeys() {
   uint32_t now = millis();
   for (int k = 0; k < 7; k++) {
-    bool down = digitalRead(KEY_PINS[k]) == LOW;
-    if (down == keyState[k] || now - keyT[k] < 15) continue;
-    keyState[k] = down; keyT[k] = now;
+    bool contact = digitalRead(KEY_PINS[k]) == LOW;
+    if (contact) keyLowT[k] = now;
+    bool down = contact || (keyState[k] && now - keyLowT[k] < KEY_RELEASE_MS);
+    if (down == keyState[k]) continue;
+    keyState[k] = down;
     if (down) {
       // HOLD acikken calan akorun tusuna tekrar basmak susturur
       if (holdOn && !heldN && curDeg == k && seqState != 2) { lastDeg = -1; continue; }
@@ -453,7 +456,7 @@ void setup() {
   delay(300);
   Serial.println("\n=== " DEVICE_NAME " / " FIRMWARE_NAME " ===");
   definePresets();
-  for (int k = 0; k < 7; k++) { pinMode(KEY_PINS[k], INPUT_PULLUP); keyState[k] = false; keyT[k] = 0; }
+  for (int k = 0; k < 7; k++) { pinMode(KEY_PINS[k], INPUT_PULLUP); keyState[k] = false; keyLowT[k] = 0; }
   analogReadResolution(12);
   if (PIN_BAT >= 0) pinMode(PIN_BAT, INPUT);   // pull-up YOK: olcumu bozar
   updateBattery();
