@@ -16,6 +16,21 @@
 #include "chords.h"
 #include "oled.h"
 
+// ---- USB SES: USB Mode = "USB-OTG (TinyUSB)" ile derlenirse bilgisayar cihazi stereo ses girisi olarak gorur ----
+// "Hardware CDC and JTAG" ile derlenirse bu bolum hic girmez, eskisi gibi calisir.
+// Gorunen ad (LR-01) build_opt.h dosyasinda: USB, setup() baslamadan acilir.
+// Yeniden yuklemek icin gerekirse enkodere (GPIO0 = BOOT) basili tutup USB'yi tak.
+#define USB_AUDIO (!ARDUINO_USB_MODE)
+#if USB_AUDIO
+#include "USB.h"
+#include "USBAudioCard.h"
+USBAudioCard uac(44100, UAC_BPS_16, UAC_SPK_NONE, UAC_MIC_STEREO);
+volatile bool usbRec = false; volatile uint32_t usbSent = 0, usbLost = 0;
+static void onUsbAudio(void *, esp_event_base_t, int32_t id, void *d) {
+  if (id == ARDUINO_USB_AUDIO_CARD_INTERFACE_ENABLE_EVENT) usbRec = ((arduino_usb_audio_card_event_data_t *)d)->interface_enable.enable;
+}
+#endif
+
 // ---------------- HANGI CIHAZ? ----------------
 // 1 = lehimli LR-01 (tus 1 = GPIO46, GPIO12 = pil olcumu)
 // 0 = breadboard (tus 1 = GPIO12, pil gostergesi yok)
@@ -100,6 +115,9 @@ void audioTask(void *) {
     engine.process(L, R, FRAMES);
     for (int i = 0; i < FRAMES; i++) { out[2 * i] = (int16_t)(L[i] * 32000.f); out[2 * i + 1] = (int16_t)(R[i] * 32000.f); }
     cpuLoad = cpuLoad * .99f + .01f * ((micros() - t0) / blockUs);
+#if USB_AUDIO
+    if (usbRec) { uint16_t w = uac.write(out, sizeof(out)); usbSent += w; usbLost += sizeof(out) - w; }
+#endif
     i2s.write((uint8_t *)out, sizeof(out));
   }
 }
@@ -455,6 +473,10 @@ void setup() {
   Serial.begin(115200);
   delay(300);
   Serial.println("\n=== " DEVICE_NAME " / " FIRMWARE_NAME " ===");
+#if USB_AUDIO
+  uac.onEvent(onUsbAudio); uac.begin();
+#endif
+  pinMode(48, INPUT_PULLDOWN);   // karttaki RGB LED: kullanilmiyor, bosta kalip yandaki pinden (47) sinyal kapmasin
   definePresets();
   for (int k = 0; k < 7; k++) { pinMode(KEY_PINS[k], INPUT_PULLUP); keyState[k] = false; keyLowT[k] = 0; }
   analogReadResolution(12);

@@ -1,0 +1,2 @@
+-DUSB_PRODUCT=\"LR-01\"
+-DUSB_MANUFACTURER=\"LabRatAudio\"

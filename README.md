@@ -54,7 +54,7 @@ key 1 moves to GPIO 12 and the battery gauge is switched off.
 
 ## Folders
 
-- `firmware/chord/`: Arduino sketch, written for the Espressif `esp32` core 4.0.0. Board settings are in the breadboard guide.
+- `firmware/chord/`: Arduino sketch, written for the Espressif `esp32` core 4.0.0. Board settings are in the breadboard guide. With USB Mode set to "USB-OTG (TinyUSB)" the LR-01 also shows up on the computer as a stereo audio input (44.1 kHz, 16 bit).
 - `case/`: printable parts, laser drawings and the Python that generates them. Start with [case/README.md](case/README.md).
 - `docs/breadboard-guide.tr.md`: step-by-step breadboard build, in Turkish.
 
